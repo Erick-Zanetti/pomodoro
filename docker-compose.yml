@@ -1,0 +1,7 @@
+services:
+  pomodoro:
+    build: .
+    container_name: pomodoro
+    ports:
+      - "3070:80"
+    restart: unless-stopped

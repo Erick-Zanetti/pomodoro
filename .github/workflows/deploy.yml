@@ -1,0 +1,51 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: [self-hosted, vps-deploy]
+    steps:
+      - name: Read deploy config
+        id: config
+        run: |
+          REPO_DIR="/opt/services/apps/${{ github.event.repository.name }}"
+
+          if [ ! -d "$REPO_DIR" ]; then
+            git clone --depth 1 --branch "${{ github.ref_name }}" \
+              "${{ github.event.repository.clone_url }}" "/tmp/_deploy_${{ github.event.repository.name }}"
+            CONFIG_DIR="/tmp/_deploy_${{ github.event.repository.name }}"
+          else
+            cd "$REPO_DIR"
+            git fetch origin "${{ github.ref_name }}"
+            git reset --hard "origin/${{ github.ref_name }}"
+            CONFIG_DIR="$REPO_DIR"
+          fi
+
+          if [ -f "$CONFIG_DIR/.deploy.yaml" ]; then
+            PORT=$(python3 -c "import yaml; print(yaml.safe_load(open('$CONFIG_DIR/.deploy.yaml'))['port'])")
+            DESC=$(python3 -c "import yaml; print(yaml.safe_load(open('$CONFIG_DIR/.deploy.yaml'))['description'])")
+            ICON=$(python3 -c "import yaml; print(yaml.safe_load(open('$CONFIG_DIR/.deploy.yaml')).get('icon', 'mdi-application'))")
+            echo "port=$PORT" >> $GITHUB_OUTPUT
+            echo "description=$DESC" >> $GITHUB_OUTPUT
+            echo "icon=$ICON" >> $GITHUB_OUTPUT
+          fi
+
+          rm -rf "/tmp/_deploy_${{ github.event.repository.name }}" 2>/dev/null || true
+
+      - name: Deploy application
+        run: |
+          /opt/services/deploy.sh \
+            "${{ github.event.repository.name }}" \
+            "${{ github.event.repository.clone_url }}" \
+            "${{ github.ref_name }}" \
+            "${{ steps.config.outputs.port }}" \
+            "${{ steps.config.outputs.description }}" \
+            "${{ steps.config.outputs.icon }}"
