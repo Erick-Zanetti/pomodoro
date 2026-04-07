@@ -25,7 +25,7 @@ export default function App() {
           hover:bg-surface-hover hover:text-cream hover:border-muted/30
           active:scale-95
         "
-        aria-label="Configurações"
+        aria-label="Settings"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
           <path

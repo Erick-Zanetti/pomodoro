@@ -35,7 +35,7 @@ export default function Controls({
           disabled:opacity-50 disabled:cursor-not-allowed
         `}
       >
-        {isRunning ? "Pausar" : "Iniciar"}
+        {isRunning ? "Pause" : "Start"}
       </button>
 
       {/* Reset button */}
@@ -49,7 +49,7 @@ export default function Controls({
           active:scale-[0.97]
         "
       >
-        Resetar
+        Reset
       </button>
     </div>
   );

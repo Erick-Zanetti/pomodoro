@@ -1,15 +1,15 @@
 # Pomodoro Timer
 
-Timer de produtividade baseado na técnica Pomodoro — foco, pausas curtas e pausas longas com transição automática.
+Productivity timer based on the Pomodoro technique — focus sessions, short breaks and long breaks with automatic transitions.
 
 ## Features
 
-- **Timer circular** com anel de progresso SVG animado
-- **3 modos**: Foco (25min), Pausa Curta (5min), Pausa Longa (15min)
-- **Alarme sonoro** sintetizado via Web Audio API (sem arquivos externos)
-- **Auto-advance**: avança automaticamente para o próximo timer
-- **Configurações**: durações, auto-start, intervalo para pausa longa
-- **Persistência**: settings salvos no localStorage
+- **Circular timer** with animated SVG progress ring
+- **3 modes**: Focus (25min), Short Break (5min), Long Break (15min)
+- **Sound alarm** synthesized via Web Audio API (no external files)
+- **Auto-advance**: automatically moves to the next timer
+- **Settings**: durations, auto-start, long break interval
+- **Persistence**: settings saved to localStorage
 
 ## Tech Stack
 
@@ -26,7 +26,7 @@ npm run dev       # http://localhost:3070
 
 ## Deploy
 
-Push para `main` dispara deploy automático via GitHub Actions → Docker (nginx) na porta **3070**.
+Push to `main` triggers automatic deploy via GitHub Actions → Docker (nginx) on port **3070**.
 
 ```bash
 docker compose up -d --build

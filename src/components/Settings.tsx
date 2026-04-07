@@ -136,7 +136,7 @@ export default function Settings({
             className="text-2xl font-bold text-cream"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Configurações
+            Settings
           </h2>
           <button
             onClick={onClose}
@@ -159,7 +159,7 @@ export default function Settings({
         {/* Time settings */}
         <div className="space-y-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-            Tempo (minutos)
+            Time (minutes)
           </p>
 
           <NumberInput
@@ -168,12 +168,12 @@ export default function Settings({
             onChange={(v) => patch({ focusDuration: v })}
           />
           <NumberInput
-            label="Pausa Curta"
+            label="Short Break"
             value={draft.shortBreakDuration}
             onChange={(v) => patch({ shortBreakDuration: v })}
           />
           <NumberInput
-            label="Pausa Longa"
+            label="Long Break"
             value={draft.longBreakDuration}
             onChange={(v) => patch({ longBreakDuration: v })}
           />
@@ -181,12 +181,12 @@ export default function Settings({
           <div className="my-6 h-px bg-muted/15" />
 
           <Toggle
-            label="Iniciar pausas automaticamente?"
+            label="Auto-start breaks?"
             checked={draft.autoStartBreaks}
             onChange={(v) => patch({ autoStartBreaks: v })}
           />
           <Toggle
-            label="Iniciar pomodoro automaticamente?"
+            label="Auto-start pomodoro?"
             checked={draft.autoStartPomodoros}
             onChange={(v) => patch({ autoStartPomodoros: v })}
           />
@@ -194,7 +194,7 @@ export default function Settings({
           <div className="my-6 h-px bg-muted/15" />
 
           <NumberInput
-            label="Intervalo para pausa longa"
+            label="Long break interval"
             value={draft.longBreakInterval}
             onChange={(v) => patch({ longBreakInterval: v })}
             min={2}
@@ -214,7 +214,7 @@ export default function Settings({
               active:scale-[0.98]
             "
           >
-            Salvar
+            Save
           </button>
           <button
             onClick={() => {
@@ -227,7 +227,7 @@ export default function Settings({
               transition-colors hover:text-cream-dim hover:border-cream-dim/30
             "
           >
-            Padrão
+            Default
           </button>
         </div>
       </div>

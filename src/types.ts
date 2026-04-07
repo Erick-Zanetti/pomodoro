@@ -19,9 +19,9 @@ export const DEFAULT_SETTINGS: PomodoroSettings = {
 };
 
 export const MODE_LABELS: Record<TimerMode, string> = {
-  focus: "Foco",
-  shortBreak: "Pausa Curta",
-  longBreak: "Pausa Longa",
+  focus: "Focus",
+  shortBreak: "Short Break",
+  longBreak: "Long Break",
 };
 
 export function getDurationForMode(
