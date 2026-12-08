@@ -1,6 +1,7 @@
-import { useState, useRef, useCallback, useEffect } from "react";
-import { type TimerMode, type PomodoroSettings, getDurationForMode } from "../types";
-import { playAlarm, stopAlarm, ensureAudioReady } from "../utils/alarm";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { type PomodoroSettings, type TimerMode } from "../types";
+import { ensureAudioReady, playAlarm, stopAlarm } from "../utils/alarm";
+import { createInitialState, timerReducer } from "./timerMachine";
 
 interface TimerAPI {
   mode: TimerMode;
@@ -15,162 +16,66 @@ interface TimerAPI {
   switchMode: (mode: TimerMode) => void;
 }
 
+/** How often the countdown re-reads the wall clock (4x/sec for an accurate display). */
+const TICK_MS = 250;
+/** How long the alarm rings before the next session is loaded. */
+const ALARM_MS = 4500;
+
 export function useTimer(settings: PomodoroSettings): TimerAPI {
-  const [mode, setMode] = useState<TimerMode>("focus");
-  const [timeRemaining, setTimeRemaining] = useState(() =>
-    getDurationForMode("focus", settings)
-  );
-  const [totalDuration, setTotalDuration] = useState(() =>
-    getDurationForMode("focus", settings)
-  );
-  const [isRunning, setIsRunning] = useState(false);
-  const [pomodoroCount, setPomodoroCount] = useState(0);
-  const [isAlarmRinging, setIsAlarmRinging] = useState(false);
+  const [state, dispatch] = useReducer(timerReducer, settings, createInitialState);
 
-  const endTimeRef = useRef<number | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  // Feed new settings into the machine during render (not in an effect), so an idle
+  // timer shows the new duration in the same render that received the settings.
+  const [prevSettings, setPrevSettings] = useState(settings);
+  if (settings !== prevSettings) {
+    setPrevSettings(settings);
+    dispatch({ type: "settingsChanged", settings });
+  }
 
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    endTimeRef.current = null;
-  }, []);
+  const { isRunning, isAlarmRinging } = state;
 
-  const advanceToNext = useCallback(
-    (currentMode: TimerMode, currentCount: number) => {
-      const s = settingsRef.current;
-      let nextMode: TimerMode;
-      let nextCount = currentCount;
-
-      if (currentMode === "focus") {
-        nextCount = currentCount + 1;
-        nextMode =
-          nextCount % s.longBreakInterval === 0 ? "longBreak" : "shortBreak";
-      } else {
-        nextMode = "focus";
-      }
-
-      const dur = getDurationForMode(nextMode, s);
-      setMode(nextMode);
-      setTimeRemaining(dur);
-      setTotalDuration(dur);
-      setPomodoroCount(nextCount);
-
-      const shouldAutoStart =
-        (nextMode === "focus" && s.autoStartPomodoros) ||
-        (nextMode !== "focus" && s.autoStartBreaks);
-
-      if (shouldAutoStart) {
-        endTimeRef.current = Date.now() + dur * 1000;
-        setIsRunning(true);
-      } else {
-        setIsRunning(false);
-      }
-    },
-    []
-  );
-
-  // Main countdown effect
+  // Countdown: poll the wall clock while running; the end time lives in the state.
   useEffect(() => {
-    if (!isRunning) {
-      clearTimer();
-      return;
-    }
+    if (!isRunning) return;
+    const id = setInterval(() => dispatch({ type: "tick", now: Date.now() }), TICK_MS);
+    return () => clearInterval(id);
+  }, [isRunning]);
 
-    // Set absolute end time if not already set
-    if (!endTimeRef.current) {
-      endTimeRef.current = Date.now() + timeRemaining * 1000;
-    }
-
-    intervalRef.current = setInterval(() => {
-      const remaining = Math.ceil(
-        (endTimeRef.current! - Date.now()) / 1000
-      );
-
-      if (remaining <= 0) {
-        clearTimer();
-        setTimeRemaining(0);
-        setIsRunning(false);
-        setIsAlarmRinging(true);
-        playAlarm();
-
-        // Advance after alarm finishes
-        setTimeout(() => {
-          setIsAlarmRinging(false);
-          stopAlarm();
-          advanceToNext(mode, pomodoroCount);
-        }, 4500);
-      } else {
-        setTimeRemaining(remaining);
-      }
-    }, 250); // Check 4x/sec for accuracy
-
-    return clearTimer;
-  }, [isRunning, mode, pomodoroCount, clearTimer, advanceToNext, timeRemaining]);
+  // Alarm: ring, then advance to the next session. Resetting or switching mode while
+  // it rings clears isAlarmRinging, which cancels the pending advance via the cleanup.
+  useEffect(() => {
+    if (!isAlarmRinging) return;
+    playAlarm();
+    const id = setTimeout(() => {
+      stopAlarm();
+      dispatch({ type: "alarmDone", now: Date.now() });
+    }, ALARM_MS);
+    return () => clearTimeout(id);
+  }, [isAlarmRinging]);
 
   const start = useCallback(() => {
     ensureAudioReady();
-    if (isAlarmRinging) return;
-    endTimeRef.current = Date.now() + timeRemaining * 1000;
-    setIsRunning(true);
-  }, [timeRemaining, isAlarmRinging]);
+    dispatch({ type: "start", now: Date.now() });
+  }, []);
 
-  const pause = useCallback(() => {
-    clearTimer();
-    setIsRunning(false);
-  }, [clearTimer]);
+  const pause = useCallback(() => dispatch({ type: "pause" }), []);
 
   const reset = useCallback(() => {
-    clearTimer();
     stopAlarm();
-    setIsAlarmRinging(false);
-    setIsRunning(false);
-    const dur = getDurationForMode(mode, settingsRef.current);
-    setTimeRemaining(dur);
-    setTotalDuration(dur);
-  }, [mode, clearTimer]);
+    dispatch({ type: "reset" });
+  }, []);
 
-  const switchMode = useCallback(
-    (newMode: TimerMode) => {
-      clearTimer();
-      stopAlarm();
-      setIsAlarmRinging(false);
-      setIsRunning(false);
-      setMode(newMode);
-      const dur = getDurationForMode(newMode, settingsRef.current);
-      setTimeRemaining(dur);
-      setTotalDuration(dur);
-    },
-    [clearTimer]
-  );
-
-  // Reset timer when settings change for current mode
-  useEffect(() => {
-    if (!isRunning && !isAlarmRinging) {
-      const dur = getDurationForMode(mode, settings);
-      setTimeRemaining(dur);
-      setTotalDuration(dur);
-    }
-  }, [
-    settings.focusDuration,
-    settings.shortBreakDuration,
-    settings.longBreakDuration,
-    mode,
-    isRunning,
-    isAlarmRinging,
-    settings,
-  ]);
+  const switchMode = useCallback((mode: TimerMode) => {
+    stopAlarm();
+    dispatch({ type: "switchMode", mode });
+  }, []);
 
   return {
-    mode,
-    timeRemaining,
-    totalDuration,
+    mode: state.mode,
+    timeRemaining: state.timeRemaining,
+    totalDuration: state.totalDuration,
     isRunning,
-    pomodoroCount,
+    pomodoroCount: state.pomodoroCount,
     isAlarmRinging,
     start,
     pause,
