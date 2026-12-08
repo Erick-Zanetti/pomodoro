@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { type PomodoroSettings } from "../types";
 
 interface SettingsProps {
-  isOpen: boolean;
   settings: PomodoroSettings;
   onClose: () => void;
   onSave: (patch: Partial<PomodoroSettings>) => void;
@@ -99,20 +98,17 @@ function Toggle({
   );
 }
 
+/**
+ * Settings modal. The parent mounts it only while open, so the draft starts from the
+ * saved settings every time it opens.
+ */
 export default function Settings({
-  isOpen,
   settings,
   onClose,
   onSave,
   onReset,
 }: SettingsProps) {
   const [draft, setDraft] = useState(settings);
-
-  useEffect(() => {
-    if (isOpen) setDraft(settings);
-  }, [isOpen, settings]);
-
-  if (!isOpen) return null;
 
   const patch = (p: Partial<PomodoroSettings>) =>
     setDraft((d) => ({ ...d, ...p }));

@@ -65,13 +65,14 @@ export default function App() {
       />
 
       {/* Settings modal */}
-      <Settings
-        isOpen={settingsOpen}
-        settings={settings}
-        onClose={() => setSettingsOpen(false)}
-        onSave={updateSettings}
-        onReset={resetSettings}
-      />
+      {settingsOpen && (
+        <Settings
+          settings={settings}
+          onClose={() => setSettingsOpen(false)}
+          onSave={updateSettings}
+          onReset={resetSettings}
+        />
+      )}
     </div>
   );
 }
